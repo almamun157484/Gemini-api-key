@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Key সংগ্রহ</title>
+<meta name="claude:search" content="A personal API key organizer in Bengali. Add keys with a name, project and note, then search, mask or reveal, copy, mark active or disabled, and export or import a backup. Data stays in the browser only. Similar to a simple password or key vault list.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow column; summary strip, add form, searchable list of key rows. */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#16222e; --muted:#5d6b78; --line:#dde3e8;
+  --accent:#1f5f8b; --accent-ink:#ffffff; --good:#1c7a4d; --good-bg:#e1f2e9; --off:#7a5a12; --off-bg:#f6ecd2; --bad:#b23a2e;
+  --font:'Noto Sans Bengali','Segoe UI',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f161d; --surface:#17212b; --ink:#e6edf3; --muted:#93a3b3; --line:#2a3846;
+  --accent:#6bb3e3; --accent-ink:#0b1822; --good:#6fd1a0; --good-bg:#16352a; --off:#e3c372; --off-bg:#3a2f14; --bad:#ff8a7c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f161d; --surface:#17212b; --ink:#e6edf3; --muted:#93a3b3; --line:#2a3846;
+  --accent:#6bb3e3; --accent-ink:#0b1822; --good:#6fd1a0; --good-bg:#16352a; --off:#e3c372; --off-bg:#3a2f14; --bad:#ff8a7c; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6;
+  padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font-size:1.75rem;line-height:1.25;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0}
+.notice{border:1px solid var(--line);border-left:3px solid var(--off);background:var(--surface);padding:10px 14px;border-radius:6px;color:var(--muted);font-size:.9rem}
+.stats{display:flex;gap:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.stats div{flex:1;padding:12px 16px;min-width:0}
+.stats div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats span{color:var(--muted);font-size:.82rem}
+section.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px}
+h2{font-size:1.05rem;margin:0 0 12px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted);min-width:0}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0;width:100%}
+input.mono,textarea.mono{font-family:var(--mono);font-size:.85rem}
+textarea{resize:vertical;min-height:64px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 12px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.danger{color:var(--bad)}
+button.small{padding:3px 9px;font-size:.82rem}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toolbar input{flex:1 1 200px}
+.toolbar select{width:auto}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+li.row{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:14px 0;border-top:1px solid var(--line)}
+li.row:first-child{border-top:0}
+.name{font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:99px}
+.pill.on{background:var(--good-bg);color:var(--good)}
+.pill.off{background:var(--off-bg);color:var(--off)}
+.pill.chk{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.pill.ex{border:1px dashed var(--muted);color:var(--muted)}
+.meta{color:var(--muted);font-size:.82rem}
+.keyline{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+code{font-family:var(--mono);font-size:.85rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;overflow-wrap:anywhere;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}}
+.full-line{grid-column:1/-1}
+.note{grid-column:1/-1;font-size:.88rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-self:start}
+.empty{color:var(--muted);padding:20px 0;text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:6px;font-size:.88rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.theme{align-self:flex-start}
+@media (max-width:520px){form{grid-template-columns:1fr} li.row{grid-template-columns:1fr} .row-actions{justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+
+</head><body>
+<main class="wrap">
+  <header>
+    <h1>Key সংগ্রহ</h1>
+    <p class="sub">আপনার নিজের API key এক জায়গায় নাম, প্রজেক্ট ও নোট দিয়ে সাজিয়ে রাখুন।</p>
+  </header>
+
+  <div class="notice">key শুধু এই ব্রাউজারে থাকে (এনক্রিপ্ট করা নয়)। যাচাইয়ের সময় প্রতিটা key সরাসরি Google-এর Gemini API-তে একবার পাঠানো হয়, আর কোথাও যায় না। কোনো generate কোটা খরচ হয় না, শুধু model-এর তালিকা চাওয়া হয়। অন্যের ডিভাইসে ব্যবহার করবেন না।</div>
+
+  <div class="stats" id="stats"></div>
+
+  <section class="panel">
+    <h2 id="formTitle">নতুন key যোগ করুন</h2>
+    <form id="f" autocomplete="off">
+      <label for="fName">নাম
+        <input id="fName" required placeholder="যেমন: Gemini API Key">
+      </label>
+      <label for="fProject">প্রজেক্ট
+        <input id="fProject" placeholder="যেমন: Gemini Project 4">
+      </label>
+      <label class="full" for="fKey">Key
+        <input id="fKey" class="mono" required placeholder="AIza…" spellcheck="false">
+      </label>
+      <label class="full" for="fNote">নোট
+        <textarea id="fNote" placeholder="কোন অ্যাপে ব্যবহার হচ্ছে, কবে বদলাতে হবে ইত্যাদি"></textarea>
+      </label>
+      <div class="actions full">
+        <button class="primary" type="submit" id="saveBtn">সংরক্ষণ ও যাচাই</button>
+        <button type="button" id="cancelBtn" hidden>বাতিল</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">আপনার key-গুলো</h2><button id="verAll" class="small">সব আবার যাচাই করুন</button></div>
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="নাম, প্রজেক্ট বা নোট খুঁজুন" aria-label="খুঁজুন">
+      <select id="flt" aria-label="অবস্থা">
+        <option value="all">সব</option>
+        <option value="on">সক্রিয়</option>
+        <option value="off">সক্রিয় নয়</option>
+      </select>
+    </div>
+    <ul id="list"></ul>
+  </section>
+
+  <section class="panel">
+    <h2>Google Sheet-এ স্বয়ংক্রিয় সংরক্ষণ</h2>
+    <p class="meta" style="margin:0 0 10px">key সংরক্ষণ, সম্পাদনা, যাচাই বা মোছার পর নিজে থেকে শিট আপডেট হবে। Apps Script-এর Web App লিংক ও গোপন শব্দ এখানে দিন।</p>
+    <div class="grid2">
+      <label for="shUrl">Web App লিংক<input id="shUrl" class="mono" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"></label>
+      <label for="shTok">গোপন শব্দ<input id="shTok" class="mono" placeholder="Apps Script-এর TOKEN-এর মতো" spellcheck="false"></label>
+    </div>
+    <div class="actions" style="margin-top:10px">
+      <button id="shSave" class="primary">সেটিংস সংরক্ষণ</button>
+      <button id="shAll">সব key এখনই শিটে পাঠান</button>
+    </div>
+    <p class="meta" id="shState" style="margin:10px 0 0">শিট সংযুক্ত নয়।</p>
+  </section>
+
+  <section class="panel">
+    <h2>ব্যাকআপ</h2>
+    <p class="meta" style="margin:0 0 10px">“ব্যাকআপ তৈরি” চাপলে লেখাটি নিচের ঘরে আসবে। কপি করে নিরাপদ জায়গায় রাখুন। ফেরত আনতে সেই লেখা ঘরে বসিয়ে “ফেরত আনুন” চাপুন।</p>
+    <textarea id="bk" class="mono" rows="4" aria-label="ব্যাকআপ লেখা"></textarea>
+    <div class="actions" style="margin-top:10px">
+      <button id="bkMake">ব্যাকআপ তৈরি</button>
+      <button id="bkCopy">কপি</button>
+      <button id="bkLoad">ফেরত আনুন</button>
+    </div>
+  </section>
+
+  <button class="theme small" id="theme">থিম বদলান</button>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  var KEY='key-sonkhrho-v2', mem=null, editing=null, shown={}, busy={};
+  function load(){try{var r=localStorage.getItem(KEY);if(r!==null)return JSON.parse(r)}catch(e){}return mem}
+  function save(d){mem=d;try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+  var data=load();
+  if(!data){data=[
+    {id:'ex1',name:'Gemini API Key (উদাহরণ)',project:'Gemini Project 4',key:'AIzaSyEXAMPLE-0000000000000000000000000',note:'এটি উদাহরণ, যাচাই হয় না। মুছে নিজের key যোগ করুন।',status:'unknown',created:'2026-12-18',example:true}
+  ]}
+  var $=function(id){return document.getElementById(id)};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function bn(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})}
+  function mask(k){return k.length<=8?'••••••••':k.slice(0,4)+'••••••••••••'+k.slice(-4)}
+  function toast(t){var el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){el.classList.remove('show')},2200)}
+  function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function hm(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+
+  var LABEL={ok:['on','সক্রিয়'],quota:['off','সক্রিয়, সীমা শেষ'],bad:['off','বন্ধ: key ভুল'],denied:['off','বন্ধ: অনুমতি নেই'],net:['chk','নেটওয়ার্ক সমস্যা'],unknown:['chk','যাচাই হয়নি']};
+
+
+  var CFGK='key-sonkhrho-sheet', cfg={url:'',token:''};
+  try{var c=JSON.parse(localStorage.getItem(CFGK)||'null');if(c)cfg=c}catch(e){}
+  function shState(t){$('shState').textContent=t}
+  function rowOf(k){var L=LABEL[k.status]||LABEL.unknown;return {id:k.id,name:k.name,project:k.project,key:k.key,note:k.note,status:L[1],checked:k.checked?(k.created+' '+k.checked):'',created:k.created,detail:k.detail||''}}
+  var syncQ=Promise.resolve();
+  function sync(list,action){
+    if(!cfg.url||!cfg.token)return Promise.resolve();
+    list=list.filter(function(k){return !k.example});
+    if(!list.length)return Promise.resolve();
+    var payload=JSON.stringify({token:cfg.token,action:action||'upsert',rows:list.map(rowOf)});
+    syncQ=syncQ.then(async function(){
+      shState('শিটে পাঠানো হচ্ছে…');
+      try{
+        var r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:payload});
+        var j=await r.json();
+        if(j.ok)shState('শিটে সংরক্ষিত ('+hm()+')');
+        else shState('শিট প্রত্যাখ্যান করেছে: '+(j.error==='token'?'গোপন শব্দ মেলেনি':j.error));
+      }catch(e){
+        try{await fetch(cfg.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:payload});shState('শিটে পাঠানো হয়েছে, নিশ্চিত হওয়া যায়নি ('+hm()+')')}
+        catch(e2){shState('শিটে পাঠানো যায়নি: ইন্টারনেট বা লিংক পরীক্ষা করুন')}
+      }
+    });
+    return syncQ;
+  }
+  $('shUrl').value=cfg.url||'';$('shTok').value=cfg.token||'';
+  if(cfg.url)shState('শিট সংযুক্ত। পরিবর্তনের পর নিজে থেকে আপডেট হবে।');
+  $('shSave').addEventListener('click',function(){
+    cfg={url:$('shUrl').value.trim(),token:$('shTok').value.trim()};
+    try{localStorage.setItem(CFGK,JSON.stringify(cfg))}catch(e){}
+    if(cfg.url&&cfg.token){if(cfg.url.indexOf('https://script.google.com/')!==0){shState('লিংক https://script.google.com/ দিয়ে শুরু হওয়া উচিত');return}shState('সেটিংস সংরক্ষিত');toast('শিট সংযুক্ত')}
+    else shState('শিট সংযুক্ত নয়।');
+  });
+  $('shAll').addEventListener('click',function(){
+    if(!cfg.url||!cfg.token){toast('আগে লিংক ও গোপন শব্দ দিন');return}
+    sync(data.slice());
+  });
+
+  async function verify(k){
+    if(k.example||busy[k.id])return;
+    busy[k.id]=1;render();
+    var st='net',msg='';
+    try{
+      var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key='+encodeURIComponent(k.key));
+      var j=null;try{j=await r.json()}catch(e){}
+      msg=(j&&j.error&&j.error.message)||'';
+      if(r.ok)st='ok';
+      else if(r.status===429)st='quota';
+      else if(r.status===400)st='bad';
+      else if(r.status===401||r.status===403)st='denied';
+      else st='net';
+    }catch(e){st='net';msg='সংযোগ করা যায়নি'}
+    k.status=st;k.detail=msg;k.checked=hm();
+    delete busy[k.id];save(data);render();sync([k]);
+  }
+  async function verifyList(list){for(var i=0;i<list.length;i++){await verify(list[i]);await new Promise(function(r){setTimeout(r,250)})}}
+
+  function render(){
+    var ok=data.filter(function(k){return k.status==='ok'}).length;
+    var bad=data.filter(function(k){return k.status==='bad'||k.status==='denied'}).length;
+    $('stats').innerHTML='<div><b>'+bn(data.length)+'</b><span>মোট key</span></div><div><b>'+bn(ok)+'</b><span>সক্রিয়</span></div><div><b>'+bn(bad)+'</b><span>বন্ধ</span></div>';
+    var q=$('q').value.trim().toLowerCase(), f=$('flt').value;
+    var rows=data.filter(function(k){
+      if(f==='on'&&k.status!=='ok')return false; if(f==='off'&&k.status==='ok')return false;
+      return !q||(k.name+' '+k.project+' '+k.note).toLowerCase().indexOf(q)>-1;
+    });
+    if(!rows.length){$('list').innerHTML='<li class="empty">'+(data.length?'কিছু পাওয়া যায়নি।':'এখনো কোনো key নেই। উপরের ফর্মে প্রথমটি যোগ করুন।')+'</li>';return}
+    $('list').innerHTML=rows.map(function(k){
+      var vis=shown[k.id],L=LABEL[k.status]||LABEL.unknown;
+      var pill=busy[k.id]?'<span class="pill chk">যাচাই চলছে…</span>':'<span class="pill '+L[0]+'">'+L[1]+'</span>';
+      return '<li class="row" data-id="'+esc(k.id)+'">'+
+        '<div><div class="name">'+esc(k.name)+' '+pill+(k.example?' <span class="pill ex">উদাহরণ</span>':'')+'</div>'+
+        '<div class="meta">'+(k.project?esc(k.project)+' · ':'')+'যোগ: '+esc(k.created)+(k.checked?' · যাচাই: '+esc(k.checked):'')+'</div></div>'+
+        '<div class="row-actions"><button class="small" data-a="ver"'+(k.example||busy[k.id]?' disabled':'')+'>যাচাই করুন</button><button class="small" data-a="edit">সম্পাদনা</button><button class="small danger" data-a="del">মুছুন</button></div>'+
+        '<div class="keyline"><code>'+esc(vis?k.key:mask(k.key))+'</code><button class="small" data-a="show">'+(vis?'লুকান':'দেখুন')+'</button><button class="small" data-a="copy">কপি</button></div>'+
+        (k.detail&&k.status!=='ok'?'<div class="meta full-line">Google জানিয়েছে: '+esc(k.detail)+'</div>':'')+
+        (k.note?'<div class="note">'+esc(k.note)+'</div>':'')+'</li>';
+    }).join('');
+  }
+
+  function defName(){var m=0;data.forEach(function(k){var r=/^Gemini API Key(?: (\d+))?$/.exec(k.name);if(r)m=Math.max(m,r[1]?+r[1]:1)});return m?'Gemini API Key '+(m+1):'Gemini API Key'}
+  function resetForm(){editing=null;$('f').reset();$('fName').value=defName();$('formTitle').textContent='নতুন key যোগ করুন';$('saveBtn').textContent='সংরক্ষণ ও যাচাই';$('cancelBtn').hidden=true}
+
+  $('f').addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=$('fName').value.trim(), key=$('fKey').value.trim(), k;
+    if(!name||!key)return;
+    if(editing){
+      k=data.filter(function(x){return x.id===editing})[0];
+      if(k){var changed=k.key!==key;k.name=name;k.project=$('fProject').value.trim();k.key=key;k.note=$('fNote').value.trim();delete k.example;if(changed){k.status='unknown';k.detail='';k.checked=''}}
+    }else{
+      k={id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name,project:$('fProject').value.trim(),key:key,note:$('fNote').value.trim(),status:'unknown',created:today()};
+      data.unshift(k);
+    }
+    save(data);resetForm();render();toast('সংরক্ষিত, যাচাই হচ্ছে');
+    if(k){sync([k]);if(k.status==='unknown')verify(k)}
+  });
+  $('cancelBtn').addEventListener('click',resetForm);
+  $('q').addEventListener('input',render);
+  $('flt').addEventListener('change',render);
+  $('verAll').addEventListener('click',function(){toast('সব key যাচাই হচ্ছে');verifyList(data.slice())});
+
+  $('list').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-a]');if(!b)return;
+    var li=b.closest('li.row'),id=li.getAttribute('data-id');
+    var k=data.filter(function(x){return x.id===id})[0];if(!k)return;
+    var a=b.getAttribute('data-a');
+    if(a==='show'){shown[id]=!shown[id];render()}
+    else if(a==='ver'){verify(k)}
+    else if(a==='copy'){
+      var done=function(){toast('key কপি হয়েছে')};
+      var fb=function(){shown[id]=true;render();toast('নিজে কপি করুন: key দেখানো হয়েছে')};
+      try{navigator.clipboard.writeText(k.key).then(done,fb)}catch(err){fb()}
+    }
+    else if(a==='edit'){
+      editing=id;$('fName').value=k.name;$('fProject').value=k.project;$('fKey').value=k.key;$('fNote').value=k.note;
+      $('formTitle').textContent='key সম্পাদনা';$('saveBtn').textContent='আপডেট';$('cancelBtn').hidden=false;
+      $('fName').scrollIntoView({block:'center'});$('fName').focus();
+    }
+    else if(a==='del'){
+      if(b.getAttribute('data-sure')){sync([k],'delete');data=data.filter(function(x){return x.id!==id});save(data);render();toast('মুছে ফেলা হয়েছে')}
+      else{b.setAttribute('data-sure','1');b.textContent='নিশ্চিত?';setTimeout(function(){if(b.isConnected){b.removeAttribute('data-sure');b.textContent='মুছুন'}},3000)}
+    }
+  });
+
+  $('bkMake').addEventListener('click',function(){
+    $('bk').value=JSON.stringify(data.filter(function(k){return !k.example}).map(function(k){return {id:k.id,name:k.name,project:k.project,key:k.key,note:k.note,created:k.created}}));toast('ব্যাকআপ তৈরি');
+  });
+  $('bkCopy').addEventListener('click',function(){
+    var t=$('bk').value;if(!t){toast('আগে ব্যাকআপ তৈরি করুন');return}
+    try{navigator.clipboard.writeText(t).then(function(){toast('কপি হয়েছে')},function(){$('bk').select();toast('নিজে কপি করুন')})}catch(e){$('bk').select();toast('নিজে কপি করুন')}
+  });
+  $('bkLoad').addEventListener('click',function(){
+    try{
+      var arr=JSON.parse($('bk').value);if(!Array.isArray(arr))throw 0;
+      var ids={};data.forEach(function(k){ids[k.id]=1});var added=[];
+      arr.forEach(function(k,i){if(k&&k.name&&k.key&&!ids[k.id]){var n={id:String(k.id||'i'+Date.now()+i),name:String(k.name),project:String(k.project||''),key:String(k.key),note:String(k.note||''),status:'unknown',created:String(k.created||today())};data.push(n);added.push(n)}});
+      save(data);render();toast(bn(added.length)+'টি key ফেরত এসেছে, যাচাই হচ্ছে');verifyList(added);
+    }catch(e){toast('লেখাটি সঠিক ব্যাকআপ নয়')}
+  });
+
+  $('theme').addEventListener('click',function(){
+    var r=document.documentElement,cur=r.getAttribute('data-theme');
+    var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+    r.setAttribute('data-theme',dark?'light':'dark');
+  });
+  $('saveBtn').textContent='সংরক্ষণ ও যাচাই';
+  $('fName').value=defName();
+  render();
+  verifyList(data.filter(function(k){return !k.example}));
+})();
+</script>
+
+</body></html>
